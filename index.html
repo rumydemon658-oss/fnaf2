@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Five Nights at Freddy's - Ultimate Birthday Edition</title>
+    <style>
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background-color: #020202;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ÉCRAN D'ACCUEIL POUR ACTIVER LE SON */
+        .start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10005;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .start-btn {
+            background: #cc1414; color: white; border: 3px solid white;
+            padding: 15px 40px; font-size: 1.5rem; font-family: 'Impact', sans-serif;
+            letter-spacing: 3px; cursor: pointer; box-shadow: 0 0 20px #cc1414;
+            transition: transform 0.1s;
+        }
+        .start-btn:hover { transform: scale(1.05); background: #ff0000; }
+
+        /* EFFET CRT ET SCANLINES ULTRA REALISTES */
+        .crt {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.55) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.03), rgba(0, 0, 255, 0.06));
+            background-size: 100% 5px, 6px 100%;
+            z-index: 9999; pointer-events: none;
+            animation: flicker 0.15s infinite;
+        }
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.95) 95%);
+            z-index: 9998; pointer-events: none;
+        }
+
+        /* BUREAU DU GARDIEN SOMBRE ET CRASSEUX */
+        .office {
+            width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 50% 35%, transparent 5%, rgba(0,0,0,0.98) 75%),
+                linear-gradient(to bottom, #101014 0%, #0c0c0f 50%, #1a1a22 50%, #15151a 54%, #08080a 54%, #030305 100%);
+            display: flex; flex-direction: column;
+            justify-content: space-between; padding: 25px;
+            position: relative; transition: background 0.05s ease;
+        }
+
+        .wires {
+            position: absolute; top: 0; left: 10%; width: 80%; height: 15%;
+            background: repeating-linear-gradient(90deg, transparent, transparent 40px, #0a0a0d 40px, #0a0a0d 44px);
+            opacity: 0.7; border-bottom: 2px solid #111;
+        }
+
+        .poster {
+            position: absolute; top: 10%; left: 50%; transform: translateX(-50%);
+            border: 5px solid #111116; padding: 15px 35px; background: #050507;
+            box-shadow: 0 15px 35px #000; text-align: center; z-index: 2;
+        }
+        .poster h2 { margin: 0; font-size: 3.2rem; color: #cc1414; letter-spacing: 5px; font-family: 'Impact', sans-serif; text-shadow: 3px 3px #000; }
+        .poster p { margin: 5px 0 0; color: #555; font-size: 0.85rem; letter-spacing: 3px; font-weight: bold; }
+
+        .checkerboard {
+            position: absolute; top: 50%; left: 0; width: 100%; height: 4%;
+            background-image: linear-gradient(45deg, #050508 25%, transparent 25%), 
+                              linear-gradient(-45deg, #050508 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #050508 75%), 
+                              linear-gradient(-45deg, transparent 75%, #050508 75%);
+            background-size: 32px 32px; background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+            background-color: #44444a; border-top: 4px solid #000; border-bottom: 4px solid #000;
+            z-index: 1; opacity: 0.35;
+        }
+
+        .office.light-left { background: radial-gradient(circle at 10% 40%, #2a2a22 0%, rgba(0,0,0,0.98) 60%), linear-gradient(to bottom, #101014 0%, #0c0c0f 50%, #1a1a22 50%, #030305 100%); }
+        .office.light-right { background: radial-gradient(circle at 90% 40%, #2a2a22 0%, rgba(0,0,0,0.98) 60%), linear-gradient(to bottom, #101014 0%, #0c0c0f 50%, #1a1a22 50%, #030305 100%); }
+        .office.light-both { background: radial-gradient(circle at 50% 40%, #22221b 0%, rgba(0,0,0,0.95) 85%), linear-gradient(to bottom, #101014 0%, #0c0c0f 50%, #1a1a22 50%, #030305 100%); }
+
+        .hud-top { display: flex; justify-content: space-between; width: 100%; font-size: 1.9rem; font-weight: bold; z-index: 5; text-shadow: 3px 3px 5px #000; }
+        .power-info { color: #11ff11; font-family: monospace; }
+        .time-info { font-size: 2.8rem; color: #fff; }
+
+        .fan-container { position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%); width: 100px; height: 130px; z-index: 2; opacity: 0.85; }
+        .fan-base { position: absolute; bottom: 0; left: 32px; width: 36px; height: 50px; background: linear-gradient(#1a1a22, #08080a); border: 2px solid #000; }
+        .fan-head { position: absolute; top: 0; left: 0; width: 100px; height: 100px; background: #0a0a0d; border-radius: 50%; border: 4px solid #22222b; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 15px #000; }
+        .fan-blades { width: 84px; height: 84px; background: repeating-conic-gradient(from 0deg, #2a2a35 0deg 45deg, transparent 45deg 120deg); border-radius: 50%; animation: spin 0.05s linear infinite; }
+
+        .window { position: absolute; top: 5%; width: 10%; height: 55%; background: #010102; border: 5px solid #14141a; box-shadow: inset 0 0 40px #000; z-index: 1; }
+        .window-left { left: 0; border-left: none; }
+        .window-right { right: 0; border-right: none; }
+
+        .door-frame { position: absolute; top: 0; bottom: 20%; width: 11%; background: linear-gradient(90deg, #25252d, #111116, #25252d); border: 4px solid #050508; z-index: 3; transition: transform 0.18s ease-in; box-shadow: inset 0 0 35px #000; }
+        #door-left { left: 0; transform: translateY(-100%); border-left: none; }
+        #door-right { right: 0; transform: translateY(-100%); border-right: none; }
+        .door-frame.closed { transform: translateY(0); }
+
+        .control-panel { position: absolute; top: 35%; display: flex; flex-direction: column; gap: 12px; background: #18181f; padding: 12px; border: 3px solid #09090c; border-radius: 4px; z-index: 4; box-shadow: 0 8px 20px #000; }
+        .panel-left { left: 12%; } .panel-right { right: 12%; }
+        
+        .btn-ctrl { width: 55px; height: 38px; font-weight: bold; font-size: 0.75rem; font-family: monospace; cursor: pointer; border: 3px solid #000; color: #888; border-radius: 3px; background: #25252a; transition: all 0.05s; }
+        .btn-door.active { background: #ff1111; color: #fff; box-shadow: 0 0 15px #ff0000; }
+        .btn-light.active { background: #eeee11; color: #000; box-shadow: 0 0 15px #ffff00; font-weight: 900; }
+
+        .monster-overlay { position: absolute; top: 15%; width: 170px; height: 230px; display: none; z-index: 2; transform: scale(1.1); }
+        #monster-left { left: -15px; } #monster-right { right: -15px; }
+
+        .monitor-toggle {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            width: 350px; height: 48px; background: rgba(5, 5, 8, 0.95);
+            border: 3px solid #252530; border-radius: 2px; color: #5f5f70;
+            font-size: 1.1rem; font-weight: bold; cursor: pointer; letter-spacing: 4px;
+            transition: all 0.1s; z-index: 10;
+        }
+        .monitor-toggle:hover { background: #fff; color: #000; box-shadow: 0 0 25px #fff; border-color: #fff; }
+
+        .camera-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #020203; z-index: 6; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .map { position: absolute; bottom: 30px; right: 30px; width: 260px; height: 220px; border: 3px solid #fff; background: rgba(0,0,0,0.95); padding: 10px; }
+        .cam-btn {
+            position: absolute; background: #09090d; color: #aaa; border: 1px solid #fff; 
+            padding: 5px 9px; font-size: 0.7rem; cursor: pointer; font-family: monospace; z-index: 7;
+        }
+        .cam-btn.active { background: #00ff00; color: #000; font-weight: bold; box-shadow: 0 0 15px #00ff00; border-color: #00ff00; }
+        
+        #btn-1A { top: 15px; left: 100px; } #btn-1B { top: 60px; left: 85px; } #btn-5 { top: 65px; left: 15px; }
+        #btn-2A { bottom: 60px; left: 85px; } #btn-2B { bottom: 15px; left: 85px; } #btn-3 { bottom: 35px; left: 15px; }
+        #btn-4A { bottom: 60px; right: 35px; } #btn-4B { bottom: 15px; right: 35px; }
+
+        .stage-container { width: 400px; height: 400px; display: flex; justify-content: center; align-items: center; }
+        .svg-monster { width: 100%; height: 100%; filter: drop-shadow(0px 15px 20px rgba(0,0,0,0.95)); }
+        
+        .jumpscare-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background-color: #000; z-index: 10000; display: none; 
+            justify-content: center; align-items: center; flex-direction: column; 
+        }
+        .jumpscare-overlay.active-scare {
+            animation: flash-scare 0.04s infinite, screen-shake 0.04s infinite;
+        }
+        .jumpscare-overlay.active-scare .jumpscare-render {
+            transform: scale(3.5);
+        }
+        .jumpscare-render { width: 280px; height: 280px; transition: transform 0.05s ease-out; z-index: 10001; }
+
+        .survival-alert {
+            font-size: 2rem; color: #00ff00; font-family: 'Impact', sans-serif;
+            text-align: center; letter-spacing: 3px; margin-bottom: 20px;
+            text-shadow: 0 0 15px #00ff00; display: none; padding: 0 20px;
+            animation: glitch-txt 1s infinite;
+        }
+
+        .birthday-card {
+            width: 85%; max-width: 600px; max-height: 45vh; 
+            background: rgba(5, 5, 8, 0.98); border: 4px double #00ff00;
+            padding: 25px; text-align: center; border-radius: 4px;
+            box-shadow: 0 0 35px rgba(0, 255, 0, 0.3); display: none; opacity: 0;
+            transform: translateY(30px); transition: all 0.8s cubic-bezier(0.1, 0.8, 0.25, 1);
+            overflow-y: auto; pointer-events: auto;
+        }
+        .birthday-card.show-card { display: block; opacity: 1; transform: translateY(0); }
+        .msg-text { font-size: 1.2rem; color: #d0d0da; line-height: 1.9; margin: 15px 0; text-align: justify; font-family: 'Courier New', monospace; }
+
+        .birthday-card::-webkit-scrollbar { width: 6px; }
+        .birthday-card::-webkit-scrollbar-track { background: rgba(0,0,0,0.7); }
+        .birthday-card::-webkit-scrollbar-thumb { background: #00ff00; border-radius: 2px; }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes flicker { 0% { opacity: 0.95; } 50% { opacity: 1; } 100% { opacity: 0.97; } }
+        @keyframes screen-shake { 0% { transform: translate(9px, -9px) rotate(0deg); } 50% { transform: translate(-9px, 9px) rotate(-1.5deg); } 100% { transform: translate(5px, 4px) rotate(1.5deg); } }
+        @keyframes flash-scare { 0%, 100% { background-color: #000; } 50% { background-color: #2a0202; } }
+        @keyframes glitch-txt { 0%, 100% { text-shadow: 3px 0 #ff0000, -3px 0 #0000ff; } 50% { text-shadow: -3px 0 #ff0000, 3px 0 #00ff00; } }
+    </style>
+</head>
+<body>
+
+    <!-- ÉCRAN D'ACCUEIL OBLIGATOIRE POUR AUTORISER LES SONS -->
+    <div class="start-screen" id="startScreen">
+        <h1 style="color: #cc1414; font-family: 'Impact'; font-size: 2.5rem; letter-spacing: 4px; margin-bottom: 30px; text-align:center;">FIVE NIGHTS AT FREDDY'S<br><span style="color:white; font-size:1.5rem;">EDITION ANNIVERSAIRE</span></h1>
+        <button class="start-btn" onclick="initGame()">COMMENCER LA NUIT</button>
+    </div>
+
+    <div class="crt"></div>
+    <div class="vignette"></div>
+
+    <div class="office" id="office">
+        <div class="wires"></div>
+        <div class="hud-top">
+            <div class="power-info">POWER: <span id="power">100</span>%</div>
+            <div class="time-info" id="clock">12:00 AM</div>
+        </div>
+
+        <div class="checkerboard"></div>
+        <div class="window window-left"></div>
+        <div class="window window-right"></div>
+
+        <div class="fan-container">
+            <div class="fan-base"></div>
+            <div class="fan-head"><div class="fan-blades"></div></div>
+        </div>
+
+        <div class="door-frame" id="door-left"></div>
+        <div class="door-frame" id="door-right"></div>
+
+        <div class="monster-overlay" id="monster-left"></div>
+        <div class="monster-overlay" id="monster-right"></div>
+
+        <div class="control-panel panel-left">
+            <button class="btn-ctrl btn-door" id="btn-door-l" onclick="triggerDoor('left')">DOOR</button>
+            <button class="btn-ctrl btn-light" id="btn-light-l" onmousedown="setLight('left', true)" onmouseup="setLight('left', false)" onmouseleave="setLight('left', false)">LIGHT</button>
+        </div>
+
+        <div class="poster">
+            <h2>CELEBRATE!</h2>
+            <p>Freddy Fazbear's Pizza</p>
+        </div>
+
+        <div class="control-panel panel-right">
+            <button class="btn-ctrl btn-door" id="btn-door-r" onclick="triggerDoor('right')">DOOR</button>
+            <button class="btn-ctrl btn-light" id="btn-light-r" onmousedown="setLight('right', true)" onmouseup="setLight('right', false)" onmouseleave="setLight('right', false)">LIGHT</button>
+        </div>
+
+        <button class="monitor-toggle" onclick="toggleMonitor()">▼ OUVRIR MONITEUR</button>
+    </div>
+
+    <div class="camera-screen" id="monitor">
+        <div style="position: absolute; top: 25px; left: 35px; font-size: 1.5rem; color: #ff1111; font-weight: bold; letter-spacing: 2px; text-shadow: 2px 2px #000;">● RECORDING - <span id="cam-id">CAM 1A</span></div>
+        <div class="stage-container" id="stage"></div>
+
+        <div class="map">
+            <div style="font-size: 0.6rem; text-align: center; color: #666; margin-bottom: 8px; font-weight: bold;">MINI-MAP CONTROL</div>
+            <button class="cam-btn active" id="btn-1A" onclick="switchCam('1A')">1A</button>
+            <button class="cam-btn" id="btn-1B" onclick="switchCam('1B')">1B</button>
+            <button class="cam-btn" id="btn-5" onclick="switchCam('5')">5</button>
+            <button class="cam-btn" id="btn-2A" onclick="switchCam('2A')">2A</button>
+            <button class="cam-btn" id="btn-2B" onclick="switchCam('2B')">2B</button>
+            <button class="cam-btn" id="btn-3" onclick="switchCam('3')">3</button>
+            <button class="cam-btn" id="btn-4A" onclick="switchCam('4A')">4A</button>
+            <button class="cam-btn" id="btn-4B" onclick="switchCam('4B')">4B</button>
+        </div>
+
+        <button class="monitor-toggle" onclick="toggleMonitor()">▲ FERMER MONITEUR</button>
+    </div>
+
+    <div class="jumpscare-overlay" id="jumpscareScreen">
+        <div class="jumpscare-render" id="jumpscare-render"></div>
+        
+        <div class="survival-alert" id="survivalAlert">
+            TU AS SURVÉCU À LA NUIT !<br>ET MÊME LES MONSTRES TE LE SOUHAITENT !
+        </div>
+
+        <div class="birthday-card" id="birthdayCard">
+            <h1 style="color: #00ff00; font-family: 'Impact', sans-serif; font-size: 2.4rem; margin: 0; letter-spacing: 2px;">[ RAPPORT DE SURVIE VALIDE ]</h1>
+            <div class="msg-text">
+                Je te souhaite un très bel anniversaire. Que cette nouvelle année de ton histoire soit remplie de réussites, de sérénité et de bonheur authentique. Qu'elle t'apporte de beaux moments et tout ce qui mérite de trouver sa juste place sur ton chemin. Joyeux anniversaire.
+            </div>
+            <div style="color: #666; font-size: 0.9rem; margin-top: 15px; font-family: monospace;">6:00 AM - Fin de service.</div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null; // Instance unique globale pour éviter les bugs de saturation
+        let monitorOpen = false, currentCam = '1A', power = 100, currentHour = 12, gameActive = false;
+        let doors = { left: false, right: false }, lights = { left: false, right: false };
+        let positions = { bonnie: '1A', chica: '1A', freddy: '1A' };
+        let aiInterval, gameClock;
+
+        function initGame() {
+            // Création propre de l'AudioContext sur geste utilisateur (contourne le blocage navigateur)
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            document.getElementById('startScreen').style.display = 'none';
+            gameActive = true;
+            
+            // Lancement des boucles du jeu
+            startAI();
+            startGameClock();
+            renderCamView();
+        }
+
+        const assets = {
+            freddy: `<svg class="svg-monster" viewBox="0 0 100 100">
+                <ellipse cx="50" cy="56" rx="29" ry="25" fill="#4d3122" stroke="#111" stroke-width="3"/>
+                <circle cx="30" cy="34" r="9" fill="#4d3122" stroke="#111" stroke-width="2"/>
+                <circle cx="30" cy="34" r="5" fill="#2d1d15"/>
+                <circle cx="70" cy="34" r="9" fill="#4d3122" stroke="#111" stroke-width="2"/>
+                <circle cx="70" cy="34" r="5" fill="#2d1d15"/>
+                <rect x="34" y="12" width="32" height="18" fill="#050505" rx="3"/>
+                <ellipse cx="50" cy="28" rx="25" ry="4" fill="#050505"/>
+                <circle cx="39" cy="50" r="7" fill="#fff" stroke="#000"/><circle cx="39" cy="50" r="3" fill="#11aaff"/><circle cx="38" cy="49" r="1" fill="#fff"/>
+                <circle cx="61" cy="50" r="7" fill="#fff" stroke="#000"/><circle cx="61" cy="50" r="3" fill="#11aaff"/><circle cx="60" cy="49" r="1" fill="#fff"/>
+                <ellipse cx="50" cy="64" rx="20" ry="13" fill="#8c6142" stroke="#111" stroke-width="2"/>
+                <ellipse cx="50" cy="58" rx="7" ry="5" fill="#080808"/>
+                <rect x="36" y="70" width="28" height="5" fill="#eee" stroke="#000" rx="1"/>
+            </svg>`,
+            bonnie: `<svg class="svg-monster" viewBox="0 0 100 100">
+                <ellipse cx="50" cy="62" rx="28" ry="26" fill="#3b375c" stroke="#111" stroke-width="3"/>
+                <rect x="28" y="10" width="9" height="32" fill="#3b375c" stroke="#111" stroke-width="2.5" rx="4" transform="rotate(-5, 28, 10)"/>
+                <rect x="63" y="10" width="9" height="32" fill="#3b375c" stroke="#111" stroke-width="2.5" rx="4" transform="rotate(5, 63, 10)"/>
+                <circle cx="37" cy="54" r="6.5" fill="#fff" stroke="#000"/><circle cx="37" cy="54" r="2.5" fill="#b80c0c"/>
+                <circle cx="63" cy="54" r="6.5" fill="#fff" stroke="#000"/><circle cx="63" cy="54" r="2.5" fill="#b80c0c"/>
+                <ellipse cx="50" cy="69" rx="18" ry="11" fill="#787399" stroke="#111" stroke-width="2"/>
+                <ellipse cx="50" cy="64" rx="5" ry="4" fill="#09090d"/>
+                <rect x="36" y="75" width="28" height="5" fill="#fff" stroke="#222"/>
+            </svg>`,
+            chica: `<svg class="svg-monster" viewBox="0 0 100 100">
+                <circle cx="50" cy="56" r="28" fill="#cca310" stroke="#111" stroke-width="3"/>
+                <path d="M44,24 Q50,10 50,24 M50,24 Q56,12 54,26" stroke="#cca310" stroke-width="4" fill="none"/>
+                <circle cx="36" cy="48" r="8" fill="#fff" stroke="#000"/><circle cx="36" cy="48" r="3" fill="#a613b3"/>
+                <circle cx="64" cy="48" r="8" fill="#fff" stroke="#000"/><circle cx="64" cy="48" r="3" fill="#a613b3"/>
+                <path d="M28,62 Q50,50 72,62 Q50,86 28,62 Z" fill="#e64a19" stroke="#000" stroke-width="2.5"/>
+                <line x1="32" y1="64" x2="68" y2="64" stroke="#9e2b07" stroke-width="2.5"/>
+                <path d="M30,82 Q50,98 70,82 L65,100 L35,100 Z" fill="#fff" stroke="#111"/>
+                <text x="50" y="93" font-size="5" fill="#ff0000" font-family="Impact" text-anchor="middle">LET'S EAT!</text>
+            </svg>`
+        };
+
+        function renderCamView() {
+            let content = "";
+            if (positions.freddy === currentCam) content += assets.freddy;
+            if (positions.bonnie === currentCam) content += assets.bonnie;
+            if (positions.chica === currentCam) content += assets.chica;
+            if (content === "") content = "<div style='color:#0d0d12;font-size:1.6rem;font-weight:bold;letter-spacing:3px;'>[SIGNAL PERDU]</div>";
+            document.getElementById('stage').innerHTML = content;
+        }
+
+        function toggleMonitor() {
+            if (!gameActive) return;
+            monitorOpen = !monitorOpen;
+            document.getElementById('monitor').style.display = monitorOpen ? 'flex' : 'none';
+            playStaticSound(0.06);
+            renderCamView();
+        }
+
+        function switchCam(camId) {
+            if (!gameActive) return;
+            currentCam = camId;
+            document.getElementById('cam-id').innerText = 'CAM ' + camId;
+            document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-' + camId).classList.add('active');
+            playStaticSound(0.04);
+            renderCamView();
+        }
+
+        function triggerDoor(side) {
+            if (!gameActive || power <= 0) return;
+            doors[side] = !doors[side];
+            document.getElementById(`btn-door-${side[0]}`).classList.toggle('active', doors[side]);
+            document.getElementById(`door-${side}`).classList.toggle('closed', doors[side]);
+            playStaticSound(0.1);
+        }
+
+        function setLight(side, state) {
+            if (!gameActive || power <= 0) return;
+            lights[side] = state;
+            document.getElementById(`btn-light-${side[0]}`).classList.toggle('active', state);
+            
+            const office = document.getElementById('office');
+            office.className = "office";
+            if (lights.left && lights.right) office.classList.add('light-both');
+            else if (lights.left) office.classList.add('light-left');
+            else if (lights.right) office.classList.add('light-right');
+
+            const mLeft = document.getElementById('monster-left');
+            const mRight = document.getElementById('monster-right');
+
+            if (lights.left && positions.bonnie === 'DOOR') { mLeft.innerHTML = assets.bonnie; mLeft.style.display = 'block'; } 
+            else { mLeft.style.display = 'none'; }
+
+            if (lights.right && positions.chica === 'DOOR') { mRight.innerHTML = assets.chica; mRight.style.display = 'block'; } 
+            else { mRight.style.display = 'none'; }
+            
+            if (state) playStaticSound(0.02);
+        }
+
+        function startAI() {
+            aiInterval = setInterval(() => {
+                if (!gameActive) return;
+
+                if (positions.bonnie === '1A') positions.bonnie = '1B';
+                else if (positions.bonnie === '1B') positions.bonnie = '5';
+                else if (positions.bonnie === '5') positions.bonnie = '2B';
+                else if (positions.bonnie === '2B') { positions.bonnie = 'DOOR'; }
+                else if (positions.bonnie === 'DOOR') {
+                    if (doors.left) { positions.bonnie = '1A'; } 
+                    else { triggerJumpscare('bonnie'); }
+                }
+
+                if (positions.chica === '1A') positions.chica = '1B';
+                else if (positions.chica === '1B') positions.chica = '3';
+                else if (positions.chica === '3') positions.chica = '4B';
+                else if (positions.chica === '4B') { positions.chica = 'DOOR'; }
+                else if (positions.chica === 'DOOR') {
+                    if (doors.right) { positions.chica = '1A'; } 
+                    else { triggerJumpscare('chica'); }
+                }
+                if (monitorOpen) renderCamView();
+            }, 3400);
+        }
+
+        function startGameClock() {
+            gameClock = setInterval(() => {
+                if (!gameActive) return;
+
+                let drain = 1;
+                if (doors.left) drain++; if (doors.right) drain++;
+                if (lights.left || lights.right) drain++; if (monitorOpen) drain++;
+                power -= drain;
+                if (power < 0) power = 0;
+                document.getElementById('power').innerText = power;
+
+                if (power === 0) { clearInterval(gameClock); triggerBlackout(); return; }
+
+                if (currentHour === 12) currentHour = 1;
+                else currentHour++;
+
+                if (currentHour === 6) { clearInterval(gameClock); triggerWin(); } 
+                else { document.getElementById('clock').innerText = currentHour + ":00 AM"; }
+            }, 9000);
+        }
+
+        function triggerBlackout() {
+            gameActive = false; monitorOpen = false;
+            document.getElementById('monitor').style.display = 'none';
+            document.getElementById('office').style.background = '#000';
+            document.getElementById('office').innerHTML = "";
+            setTimeout(() => { triggerJumpscare('freddy'); }, 1500);
+        }
+
+        function triggerJumpscare(monster) {
+            gameActive = false; clearInterval(aiInterval); clearInterval(gameClock);
+            const screen = document.getElementById('jumpscareScreen');
+            
+            document.getElementById('monitor').style.display = 'none';
+            screen.style.display = 'flex';
+            screen.classList.add('active-scare');
+            document.getElementById('jumpscare-render').innerHTML = assets[monster];
+            playHorrorScream();
+
+            setTimeout(() => {
+                screen.classList.remove('active-scare');
+                const renderer = document.getElementById('jumpscare-render');
+                renderer.innerHTML = "🎁";
+                renderer.style.fontSize = "5rem";
+                renderer.style.textAlign = "center";
+                renderer.style.transform = "scale(1)";
+                
+                document.getElementById('survivalAlert').style.display = 'block';
+                document.getElementById('birthdayCard').classList.add('show-card');
+            }, 2500);
+        }
+
+        function triggerWin() {
+            gameActive = false; clearInterval(aiInterval);
+            const screen = document.getElementById('jumpscareScreen');
+            document.getElementById('monitor').style.display = 'none';
+            screen.style.display = 'flex';
+            screen.classList.remove('active-scare');
+            
+            const renderer = document.getElementById('jumpscare-render');
+            renderer.innerHTML = "🎉 🎈 🎉";
+            renderer.style.fontSize = "5rem";
+            renderer.style.textAlign = "center";
+            
+            document.getElementById('survivalAlert').style.display = 'block';
+            document.getElementById('birthdayCard').classList.add('show-card');
+        }
+
+        // RE-ROUTAGE AUDIO NETTOYÉ (PAS DE MICRO-CONSTELLATIONS DE CONTEXTES DYNAMIQUES)
+        function playStaticSound(duration) {
+            if (!audioCtx) return;
+            try {
+                const bufferSize = audioCtx.sampleRate * duration;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                const noise = audioCtx.createBufferSource(); 
+                noise.buffer = buffer;
+                noise.connect(audioCtx.destination); 
+                noise.start();
+            } catch(e) { console.log("Erreur audio statique context", e); }
+        }
+
+        function playHorrorScream() {
+            if (!audioCtx) return;
+            try {
+                // Combinaison d'ondes carrées et d'ondes en dents de scie ultra-saturées pour le cri strident
+                [150, 280, 440, 720, 950].forEach(f => {
+                    const osc = audioCtx.createOscillator(); 
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = (f % 2 === 0) ? 'sawtooth' : 'square';
+                    osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 1.8);
+                    
+                    // Volume augmenté pour un jumpscare plus percutant
+                    gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.8);
+                    
+                    osc.connect(gain); 
+                    gain.connect(audioCtx.destination);
+                    osc.start(); 
+                    osc.stop(audioCtx.currentTime + 1.8);
+                });
+            } catch(e) { console.log("Erreur audio cri context", e); }
+        }
+    </script>
+</body>
+</html>
